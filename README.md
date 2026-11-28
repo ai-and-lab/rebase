@@ -41,9 +41,58 @@ Training-free in-context segmentation. A single reference image and its binary m
   <img src="figures/coco_grid_top5.png" width="80%">
 </p>
 
-## Code
+## Repository structure
 
-Code release coming soon. ⭐ star the repo for updates.
+```
+├── rebase/
+│   ├── subspace.py         # background basis (SVD) + orthogonal projection
+│   ├── dino.py             # frozen DINOv2 features + similarity map
+│   ├── sw_fps.py           # similarity-weighted farthest-point sampling
+│   ├── prior.py            # dense similarity prior
+│   └── pipeline.py         # one-episode segmentation (single SAM pass)
+├── datasets/               # loaders, verbatim from INSID3, FSS-1000 from Matcher
+├── segment_anything/       # vendored SAM (Kirillov et al., ICCV 2023)
+├── utils/                  # pooled per-class mIoU / FB-IoU, protocol seeding
+└── eval.py                 # evaluation entry point
+```
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+wget -P weights https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth
+```
+
+DINOv2 ViT-L/14 weights are downloaded automatically through `torch.hub` on
+first use.
+
+### Data
+
+All benchmarks live under `data/` (configurable with `--data-root`). Our
+dataset loaders are taken verbatim from previous works INSID3 and Matcher:
+
+- **ISIC 2018, Chest X-Ray, PASCAL-Part, PACO-Part** — follow
+  [INSID3's data setup](https://github.com/visinf/INSID3/blob/main/docs/data.md)
+  (the `ISIC/`, `LungSegmentation/`, `Pascal-Part/`, and `PACO-Part/` sections)
+  and place the resulting folders under `data/`.
+- **FSS-1000** — follow
+  [Matcher's data preparation](https://github.com/aim-uofa/Matcher#preparing-few-shot-segmentation-datasets),
+  giving `data/FSS-1000/{data,splits}`.
+
+## Evaluation
+
+```bash
+python eval.py --benchmark isic   # ISIC 2018
+python eval.py --benchmark lung   # Chest X-Ray
+python eval.py --benchmark fss    # FSS-1000 
+
+# PASCAL-Part / PACO-Part: run the 4 folds and report their mean
+for f in 0 1 2 3; do python eval.py --benchmark pascal_part --fold $f; done
+for f in 0 1 2 3; do python eval.py --benchmark paco_part   --fold $f; done
+```
+
+Each run writes `output/<benchmark>/metrics.json` with mIoU, FB-IoU, and
+per-class IoU.
 
 ## Citation
 
